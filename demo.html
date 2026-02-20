@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Booking Link Generator — Demo</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'DM Sans', system-ui, sans-serif;
+      background: #0F172A;
+      color: #E2E8F0;
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+    .container { max-width: 800px; margin: 0 auto; }
+    h1 { font-size: 24px; font-weight: 700; margin-bottom: 8px; color: #F8FAFC; }
+    .subtitle { color: #94A3B8; font-size: 14px; margin-bottom: 32px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: #94A3B8; }
+    input, select, textarea {
+      padding: 10px 14px; border-radius: 8px; border: 1px solid #334155;
+      background: #1E293B; color: #F8FAFC; font-family: 'DM Sans', sans-serif; font-size: 14px;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: #3B82F6; }
+    textarea { resize: vertical; min-height: 100px; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+    .slot-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .btn {
+      padding: 12px 24px; border: none; border-radius: 8px; font-family: 'DM Sans', sans-serif;
+      font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+    }
+    .btn-primary { background: #3B82F6; color: #fff; }
+    .btn-primary:hover { background: #2563EB; }
+    .btn-secondary { background: #334155; color: #E2E8F0; }
+    .btn-secondary:hover { background: #475569; }
+    .btn-row { display: flex; gap: 12px; margin-bottom: 24px; }
+    .output-section { margin-top: 24px; }
+    .output-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: #94A3B8; margin-bottom: 8px; }
+    .output-box {
+      background: #1E293B; border: 1px solid #334155; border-radius: 8px; padding: 14px;
+      font-family: 'JetBrains Mono', monospace; font-size: 12px; word-break: break-all;
+      color: #7DD3FC; line-height: 1.6; position: relative;
+    }
+    .copy-btn {
+      position: absolute; top: 8px; right: 8px; padding: 4px 10px; font-size: 11px;
+      background: #334155; border: none; border-radius: 4px; color: #94A3B8; cursor: pointer;
+    }
+    .copy-btn:hover { background: #475569; color: #E2E8F0; }
+    .preview-link { display: inline-block; margin-top: 12px; color: #3B82F6; text-decoration: none; font-weight: 500; }
+    .preview-link:hover { text-decoration: underline; }
+    .divider { height: 1px; background: #334155; margin: 32px 0; }
+    .json-preview { color: #A5F3FC; }
+    @media (max-width: 600px) {
+      .form-grid, .slot-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🔗 Booking Link Generator</h1>
+    <p class="subtitle">Build test URLs for the delivery booking page. This page is for internal testing only.</p>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Tenant ID</label>
+        <input type="text" id="tenantId" value="speedyship" placeholder="speedyship">
+      </div>
+      <div class="form-group">
+        <label>Order ID</label>
+        <input type="text" id="orderId" value="SS-85657" placeholder="SS-85657">
+      </div>
+      <div class="form-group">
+        <label>Customer Name</label>
+        <input type="text" id="customerName" value="Jane Doe" placeholder="Jane Doe">
+      </div>
+      <div class="form-group">
+        <label>Delivery Address</label>
+        <input type="text" id="address" value="123 Main Street, Toronto, ON" placeholder="123 Main St">
+      </div>
+      <div class="form-group">
+        <label>Callback URL</label>
+        <input type="text" id="callback" value="demo" placeholder="https://yoursite.dsapp.io/integration/webhook/...">
+      </div>
+      <div class="form-group">
+        <label>Expires (optional)</label>
+        <input type="datetime-local" id="expiresAt">
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <label style="margin-bottom: 12px; display: block;">Delivery Window Slots</label>
+    <div id="slotsEditor">
+      <div class="slot-row">
+        <input type="text" placeholder="Label" value="Morning">
+        <input type="datetime-local" class="slot-start" value="2026-02-21T08:00">
+        <input type="datetime-local" class="slot-end" value="2026-02-21T12:00">
+      </div>
+      <div class="slot-row">
+        <input type="text" placeholder="Label" value="Afternoon">
+        <input type="datetime-local" class="slot-start" value="2026-02-21T12:00">
+        <input type="datetime-local" class="slot-end" value="2026-02-21T16:00">
+      </div>
+      <div class="slot-row">
+        <input type="text" placeholder="Label" value="Evening">
+        <input type="datetime-local" class="slot-start" value="2026-02-21T16:00">
+        <input type="datetime-local" class="slot-end" value="2026-02-21T20:00">
+      </div>
+    </div>
+
+    <div class="btn-row" style="margin-top: 16px;">
+      <button class="btn btn-primary" onclick="generateLink()">Generate Booking Link</button>
+      <button class="btn btn-secondary" onclick="addSlot()">+ Add Slot</button>
+    </div>
+
+    <div id="output" class="output-section" style="display:none;">
+      <div class="output-label">Token Payload (JSON)</div>
+      <div class="output-box json-preview" id="jsonOutput">
+        <button class="copy-btn" onclick="copyText('jsonOutput')">Copy</button>
+      </div>
+
+      <div style="margin-top: 16px;">
+        <div class="output-label">Base64 Token</div>
+        <div class="output-box" id="tokenOutput">
+          <button class="copy-btn" onclick="copyText('tokenOutput')">Copy</button>
+        </div>
+      </div>
+
+      <div style="margin-top: 16px;">
+        <div class="output-label">Full Booking URL</div>
+        <div class="output-box" id="urlOutput">
+          <button class="copy-btn" onclick="copyText('urlOutput')">Copy</button>
+        </div>
+        <a id="previewLink" class="preview-link" href="#" target="_blank">↗ Open booking page in new tab</a>
+      </div>
+
+      <div style="margin-top: 16px;">
+        <div class="output-label">URL Length</div>
+        <div class="output-box" id="lengthOutput" style="color: #A7F3D0;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function generateLink() {
+      const slotRows = document.querySelectorAll('#slotsEditor .slot-row');
+      const slots = [];
+
+      slotRows.forEach(row => {
+        const inputs = row.querySelectorAll('input');
+        const label = inputs[0].value;
+        const start = inputs[1].value;
+        const end   = inputs[2].value;
+        if (label && start && end) {
+          slots.push({
+            label: label,
+            start: new Date(start).toISOString(),
+            end:   new Date(end).toISOString()
+          });
+        }
+      });
+
+      const payload = {
+        tenantId:  document.getElementById('tenantId').value,
+        orderId:   document.getElementById('orderId').value,
+        name:      document.getElementById('customerName').value,
+        address:   document.getElementById('address').value,
+        callback:  document.getElementById('callback').value,
+        slots:     slots
+      };
+
+      const expiresAt = document.getElementById('expiresAt').value;
+      if (expiresAt) {
+        payload.expiresAt = new Date(expiresAt).toISOString();
+      }
+
+      const json = JSON.stringify(payload, null, 2);
+      const token = btoa(JSON.stringify(payload));
+      const baseUrl = window.location.href.replace('demo.html', 'index.html');
+      const fullUrl = `${baseUrl}?t=${token}`;
+
+      document.getElementById('jsonOutput').textContent = json;
+      document.getElementById('tokenOutput').textContent = token;
+      document.getElementById('urlOutput').textContent = fullUrl;
+      document.getElementById('lengthOutput').textContent =
+        `${fullUrl.length} characters (${fullUrl.length < 2000 ? '✅ safe for all browsers' : '⚠️ may be too long for some browsers'})`;
+      document.getElementById('previewLink').href = fullUrl;
+      document.getElementById('output').style.display = 'block';
+
+      // Re-add copy buttons (textContent cleared them)
+      ['jsonOutput', 'tokenOutput', 'urlOutput'].forEach(id => {
+        const el = document.getElementById(id);
+        const btn = document.createElement('button');
+        btn.className = 'copy-btn';
+        btn.textContent = 'Copy';
+        btn.onclick = () => copyText(id);
+        el.appendChild(btn);
+      });
+    }
+
+    function addSlot() {
+      const container = document.getElementById('slotsEditor');
+      const row = document.createElement('div');
+      row.className = 'slot-row';
+      row.innerHTML = `
+        <input type="text" placeholder="Label" value="">
+        <input type="datetime-local" class="slot-start">
+        <input type="datetime-local" class="slot-end">
+      `;
+      container.appendChild(row);
+    }
+
+    function copyText(elementId) {
+      const el = document.getElementById(elementId);
+      const text = el.textContent.replace('Copy', '').trim();
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = el.querySelector('.copy-btn');
+        if (btn) {
+          btn.textContent = 'Copied!';
+          setTimeout(() => btn.textContent = 'Copy', 1500);
+        }
+      });
+    }
+  </script>
+</body>
+</html>

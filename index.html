@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Schedule Your Delivery</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
+  <style>
+    /* ============================================
+       CSS VARIABLES — overridden by tenant config
+       ============================================ */
+    :root {
+      --primary:     #1B2A4A;
+      --accent:      #3B82F6;
+      --bg:          #F8FAFC;
+      --card:        #FFFFFF;
+      --text:        #1E293B;
+      --text-muted:  #64748B;
+      --radius:      12px;
+      --font:        'DM Sans', system-ui, -apple-system, sans-serif;
+    }
+
+    /* ============================================
+       RESET & BASE
+       ============================================ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* ============================================
+       BACKGROUND PATTERN
+       ============================================ */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background:
+        radial-gradient(circle at 20% 20%, color-mix(in srgb, var(--accent) 6%, transparent) 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, color-mix(in srgb, var(--accent) 4%, transparent) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ============================================
+       LAYOUT
+       ============================================ */
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 640px;
+      padding: 32px 20px 48px;
+    }
+
+    /* ============================================
+       HEADER
+       ============================================ */
+    .header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .logo {
+      height: 44px;
+      margin-bottom: 24px;
+      opacity: 0;
+      animation: fadeDown 0.5s ease-out 0.1s forwards;
+    }
+
+    .header h1 {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: var(--primary);
+      margin-bottom: 8px;
+      opacity: 0;
+      animation: fadeDown 0.5s ease-out 0.2s forwards;
+    }
+
+    .header p {
+      font-size: 15px;
+      color: var(--text-muted);
+      line-height: 1.5;
+      opacity: 0;
+      animation: fadeDown 0.5s ease-out 0.3s forwards;
+    }
+
+    /* ============================================
+       ORDER INFO BADGE
+       ============================================ */
+    .order-info {
+      background: var(--card);
+      border: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin-bottom: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      opacity: 0;
+      animation: fadeUp 0.5s ease-out 0.35s forwards;
+    }
+
+    .order-info-item {
+      flex: 1;
+      min-width: 140px;
+    }
+
+    .order-info-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .order-info-value {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    /* ============================================
+       SLOT CARDS
+       ============================================ */
+    .slots-container {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+
+    .slot-card {
+      background: var(--card);
+      border: 2px solid color-mix(in srgb, var(--text) 8%, transparent);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      opacity: 0;
+      animation: fadeUp 0.45s ease-out forwards;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .slot-card:nth-child(1) { animation-delay: 0.4s; }
+    .slot-card:nth-child(2) { animation-delay: 0.5s; }
+    .slot-card:nth-child(3) { animation-delay: 0.6s; }
+    .slot-card:nth-child(4) { animation-delay: 0.7s; }
+
+    .slot-card:hover {
+      border-color: var(--accent);
+      box-shadow: 0 4px 24px color-mix(in srgb, var(--accent) 12%, transparent);
+      transform: translateY(-2px);
+    }
+
+    .slot-card.selected {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 4%, var(--card));
+    }
+
+    .slot-card.selected::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 4px;
+      background: var(--accent);
+      border-radius: var(--radius) 0 0 var(--radius);
+    }
+
+    .slot-card.disabled {
+      opacity: 0.5;
+      pointer-events: none;
+      cursor: not-allowed;
+    }
+
+    .slot-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slot-label {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .slot-time {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .slot-date {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .slot-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 2px solid color-mix(in srgb, var(--text) 10%, transparent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+    }
+
+    .slot-card:hover .slot-icon {
+      border-color: var(--accent);
+    }
+
+    .slot-card.selected .slot-icon {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .slot-icon svg {
+      width: 18px;
+      height: 18px;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .slot-card.selected .slot-icon svg {
+      opacity: 1;
+    }
+
+    /* ============================================
+       CONFIRM BUTTON
+       ============================================ */
+    .confirm-btn {
+      width: 100%;
+      padding: 16px 24px;
+      border: none;
+      border-radius: var(--radius);
+      background: var(--accent);
+      color: #FFFFFF;
+      font-family: var(--font);
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      opacity: 0;
+      animation: fadeUp 0.5s ease-out 0.7s forwards;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      position: relative;
+    }
+
+    .confirm-btn:not(:disabled):hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 24px color-mix(in srgb, var(--accent) 30%, transparent);
+    }
+
+    .confirm-btn:disabled {
+      background: color-mix(in srgb, var(--text) 15%, transparent);
+      color: var(--text-muted);
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .confirm-btn.loading {
+      pointer-events: none;
+    }
+
+    .confirm-btn .spinner {
+      width: 20px;
+      height: 20px;
+      border: 2.5px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      display: none;
+    }
+
+    .confirm-btn.loading .spinner { display: block; }
+    .confirm-btn.loading .btn-text { display: none; }
+
+    /* ============================================
+       STATUS SCREENS (confirmation, error, expired)
+       ============================================ */
+    .status-screen {
+      text-align: center;
+      padding: 48px 24px;
+      background: var(--card);
+      border-radius: var(--radius);
+      border: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+      opacity: 0;
+      animation: fadeUp 0.5s ease-out 0.2s forwards;
+    }
+
+    .status-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 20px;
+    }
+
+    .status-icon.success {
+      background: color-mix(in srgb, #10B981 12%, transparent);
+    }
+
+    .status-icon.error {
+      background: color-mix(in srgb, #EF4444 12%, transparent);
+    }
+
+    .status-icon.expired {
+      background: color-mix(in srgb, #F59E0B 12%, transparent);
+    }
+
+    .status-icon svg {
+      width: 32px;
+      height: 32px;
+    }
+
+    .status-screen h2 {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .status-screen p {
+      font-size: 15px;
+      color: var(--text-muted);
+      line-height: 1.6;
+      max-width: 400px;
+      margin: 0 auto;
+    }
+
+    .status-details {
+      margin-top: 24px;
+      padding: 16px 20px;
+      background: var(--bg);
+      border-radius: calc(var(--radius) - 4px);
+      text-align: left;
+    }
+
+    .status-details .detail-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      font-size: 14px;
+    }
+
+    .status-details .detail-label {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .status-details .detail-value {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    /* ============================================
+       FOOTER
+       ============================================ */
+    .footer {
+      text-align: center;
+      padding-top: 16px;
+      font-size: 13px;
+      color: var(--text-muted);
+      opacity: 0;
+      animation: fadeUp 0.5s ease-out 0.8s forwards;
+    }
+
+    /* ============================================
+       ANIMATIONS
+       ============================================ */
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes scaleIn {
+      from { opacity: 0; transform: scale(0.9); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+
+    /* ============================================
+       RESPONSIVE
+       ============================================ */
+    @media (max-width: 480px) {
+      .container { padding: 24px 16px 40px; }
+      .header h1 { font-size: 24px; }
+      .slot-card { padding: 16px 18px; }
+      .slot-label { font-size: 15px; }
+      .order-info { flex-direction: column; gap: 12px; }
+    }
+
+    /* ============================================
+       HIDDEN UTILITY
+       ============================================ */
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+
+    <!-- ===== BOOKING VIEW ===== -->
+    <div id="bookingView">
+      <div class="header">
+        <img id="logoImg" class="logo hidden" alt="Company Logo" />
+        <h1 id="headerText">Schedule Your Delivery</h1>
+        <p id="subHeaderText">Please select your preferred delivery window below.</p>
+      </div>
+
+      <div id="orderInfo" class="order-info hidden"></div>
+
+      <div id="slotsContainer" class="slots-container"></div>
+
+      <button id="confirmBtn" class="confirm-btn" disabled onclick="confirmSelection()">
+        <span class="spinner"></span>
+        <span class="btn-text" id="btnText">Select a Window</span>
+      </button>
+
+      <div class="footer">
+        <p id="footerText"></p>
+      </div>
+    </div>
+
+    <!-- ===== CONFIRMATION VIEW ===== -->
+    <div id="confirmationView" class="hidden">
+      <div class="header">
+        <img id="logoImgConfirm" class="logo hidden" alt="Company Logo" />
+      </div>
+      <div class="status-screen">
+        <div class="status-icon success">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </div>
+        <h2 id="confirmTitle">You're All Set!</h2>
+        <p id="confirmText">Your delivery window has been confirmed.</p>
+        <div id="confirmDetails" class="status-details hidden"></div>
+      </div>
+      <div class="footer"><p id="footerTextConfirm"></p></div>
+    </div>
+
+    <!-- ===== ERROR VIEW ===== -->
+    <div id="errorView" class="hidden">
+      <div class="header">
+        <img id="logoImgError" class="logo hidden" alt="Company Logo" />
+      </div>
+      <div class="status-screen">
+        <div class="status-icon error">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="15" y1="9" x2="9" y2="15"></line>
+            <line x1="9" y1="9" x2="15" y2="15"></line>
+          </svg>
+        </div>
+        <h2 id="errorTitle">Something Went Wrong</h2>
+        <p id="errorText">We couldn't process your request. Please try again or contact support.</p>
+      </div>
+      <div class="footer"><p id="footerTextError"></p></div>
+    </div>
+
+    <!-- ===== EXPIRED VIEW ===== -->
+    <div id="expiredView" class="hidden">
+      <div class="header">
+        <img id="logoImgExpired" class="logo hidden" alt="Company Logo" />
+      </div>
+      <div class="status-screen">
+        <div class="status-icon expired">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+        </div>
+        <h2 id="expiredTitle">Link Expired</h2>
+        <p id="expiredText">This booking link is no longer valid. Please contact us for a new one.</p>
+      </div>
+      <div class="footer"><p id="footerTextExpired"></p></div>
+    </div>
+
+    <!-- ===== LOADING VIEW ===== -->
+    <div id="loadingView">
+      <div class="header" style="padding-top: 80px;">
+        <div style="width:40px;height:40px;border:3px solid color-mix(in srgb, var(--accent) 20%, transparent);border-top-color:var(--accent);border-radius:50%;animation:spin 0.7s linear infinite;margin:0 auto 16px;"></div>
+        <p style="color:var(--text-muted);font-size:14px;opacity:1;">Loading your booking...</p>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    /* =============================================
+       DELIVERY BOOKING PAGE
+       =============================================
+       Flow:
+       1. Decode base64 token from URL ?t= parameter
+       2. Load tenant config from config/{tenantId}.json
+       3. Apply branding (colors, text, logo)
+       4. Render available time slot cards
+       5. On selection + confirm → POST to callback URL
+       6. Show confirmation or error screen
+       ============================================= */
+
+    // ─── State ───
+    let bookingData = null;
+    let tenantConfig = null;
+    let selectedSlotIndex = null;
+
+    // ─── Initialize ───
+    document.addEventListener('DOMContentLoaded', init);
+
+    async function init() {
+      try {
+        // 1. Parse token from URL
+        bookingData = parseToken();
+        if (!bookingData) {
+          showView('expiredView');
+          return;
+        }
+
+        // 2. Load tenant config
+        tenantConfig = await loadTenantConfig(bookingData.tenantId || 'default');
+
+        // 3. Apply branding
+        applyBranding(tenantConfig);
+
+        // 4. Render slots
+        renderOrderInfo(bookingData);
+        renderSlots(bookingData.slots);
+
+        // 5. Show booking view
+        showView('bookingView');
+
+      } catch (err) {
+        console.error('Init error:', err);
+        showView('errorView');
+      }
+    }
+
+    // ─── Token Parsing ───
+    function parseToken() {
+      const params = new URLSearchParams(window.location.search);
+      const token = params.get('t');
+      if (!token) return null;
+
+      try {
+        const json = atob(token);
+        const data = JSON.parse(json);
+
+        // Validate required fields
+        if (!data.orderId || !data.slots || !Array.isArray(data.slots) || data.slots.length === 0) {
+          console.error('Invalid token: missing required fields');
+          return null;
+        }
+
+        // Check expiry if present
+        if (data.expiresAt) {
+          const expiry = new Date(data.expiresAt);
+          if (expiry < new Date()) {
+            console.error('Token expired');
+            return null;
+          }
+        }
+
+        return data;
+      } catch (err) {
+        console.error('Token decode error:', err);
+        return null;
+      }
+    }
+
+    // ─── Tenant Config ───
+    async function loadTenantConfig(tenantId) {
+      // Try tenant-specific config first, fall back to default
+      const urls = [
+        `config/${tenantId}.json`,
+        'config/default.json'
+      ];
+
+      for (const url of urls) {
+        try {
+          const resp = await fetch(url);
+          if (resp.ok) return await resp.json();
+        } catch (e) {
+          // Continue to next URL
+        }
+      }
+
+      // Hardcoded fallback if no config files load (e.g., CORS or local testing)
+      return {
+        companyName: 'Delivery Service',
+        headerText: 'Schedule Your Delivery',
+        subHeaderText: 'Please select your preferred delivery window below.',
+        confirmationTitle: "You're All Set!",
+        confirmationText: 'Your delivery window has been confirmed.',
+        expiredTitle: 'Link Expired',
+        expiredText: 'This booking link is no longer valid.',
+        errorTitle: 'Something Went Wrong',
+        errorText: 'We couldn\'t process your request.',
+        buttonText: 'Select This Window',
+        footerText: '',
+        showAddress: true,
+        showOrderId: false,
+        dateFormat: 'MM/DD/YYYY'
+      };
+    }
+
+    // ─── Apply Branding ───
+    function applyBranding(config) {
+      const root = document.documentElement.style;
+
+      // Colors
+      if (config.primaryColor)    root.setProperty('--primary', config.primaryColor);
+      if (config.accentColor)     root.setProperty('--accent', config.accentColor);
+      if (config.backgroundColor) root.setProperty('--bg', config.backgroundColor);
+      if (config.cardColor)       root.setProperty('--card', config.cardColor);
+      if (config.textColor)       root.setProperty('--text', config.textColor);
+      if (config.textMuted)       root.setProperty('--text-muted', config.textMuted);
+      if (config.borderRadius)    root.setProperty('--radius', config.borderRadius);
+
+      // Font
+      if (config.font) {
+        root.setProperty('--font', `'${config.font}', system-ui, -apple-system, sans-serif`);
+        // Dynamically load Google Font if not DM Sans
+        if (config.font !== 'DM Sans') {
+          const link = document.createElement('link');
+          link.href = `https://fonts.googleapis.com/css2?family=${config.font.replace(/ /g, '+')}:wght@300;400;500;600;700&display=swap`;
+          link.rel = 'stylesheet';
+          document.head.appendChild(link);
+        }
+      }
+
+      // Logo — apply to all views
+      const logoIds = ['logoImg', 'logoImgConfirm', 'logoImgError', 'logoImgExpired'];
+      logoIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (config.logo) {
+          el.src = config.logo;
+          el.classList.remove('hidden');
+        }
+      });
+
+      // Text — booking view
+      setText('headerText', config.headerText);
+      setText('subHeaderText', config.subHeaderText);
+      setText('btnText', config.buttonText || 'Select This Window');
+      setText('footerText', config.footerText);
+
+      // Text — confirmation view
+      setText('confirmTitle', config.confirmationTitle);
+      setText('confirmText', config.confirmationText);
+      setText('footerTextConfirm', config.footerText);
+
+      // Text — error view
+      setText('errorTitle', config.errorTitle);
+      setText('errorText', config.errorText);
+      setText('footerTextError', config.footerText);
+
+      // Text — expired view
+      setText('expiredTitle', config.expiredTitle);
+      setText('expiredText', config.expiredText);
+      setText('footerTextExpired', config.footerText);
+
+      // Page title
+      document.title = config.headerText || 'Schedule Your Delivery';
+    }
+
+    // ─── Render Order Info ───
+    function renderOrderInfo(data) {
+      const container = document.getElementById('orderInfo');
+      let html = '';
+
+      if (tenantConfig.showOrderId && data.orderId) {
+        html += `
+          <div class="order-info-item">
+            <div class="order-info-label">Order</div>
+            <div class="order-info-value">${esc(data.orderId)}</div>
+          </div>`;
+      }
+
+      if (data.name) {
+        html += `
+          <div class="order-info-item">
+            <div class="order-info-label">Name</div>
+            <div class="order-info-value">${esc(data.name)}</div>
+          </div>`;
+      }
+
+      if (tenantConfig.showAddress && data.address) {
+        html += `
+          <div class="order-info-item">
+            <div class="order-info-label">Delivery Address</div>
+            <div class="order-info-value">${esc(data.address)}</div>
+          </div>`;
+      }
+
+      if (html) {
+        container.innerHTML = html;
+        container.classList.remove('hidden');
+      }
+    }
+
+    // ─── Render Slots ───
+    function renderSlots(slots) {
+      const container = document.getElementById('slotsContainer');
+      container.innerHTML = '';
+
+      slots.forEach((slot, index) => {
+        const startDate = new Date(slot.start);
+        const endDate = new Date(slot.end);
+        const dateStr = formatDate(startDate);
+        const timeStr = `${formatTime(startDate)} — ${formatTime(endDate)}`;
+
+        const card = document.createElement('div');
+        card.className = 'slot-card';
+        card.setAttribute('role', 'radio');
+        card.setAttribute('aria-checked', 'false');
+        card.setAttribute('tabindex', '0');
+        card.onclick = () => selectSlot(index);
+        card.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectSlot(index); } };
+
+        card.innerHTML = `
+          <div class="slot-info">
+            <div class="slot-label">${esc(slot.label || 'Option ' + (index + 1))}</div>
+            <div class="slot-date">${dateStr}</div>
+            <div class="slot-time">${timeStr}</div>
+          </div>
+          <div class="slot-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </div>
+        `;
+
+        container.appendChild(card);
+      });
+    }
+
+    // ─── Slot Selection ───
+    function selectSlot(index) {
+      selectedSlotIndex = index;
+
+      // Update card styles
+      document.querySelectorAll('.slot-card').forEach((card, i) => {
+        card.classList.toggle('selected', i === index);
+        card.setAttribute('aria-checked', i === index ? 'true' : 'false');
+      });
+
+      // Enable confirm button
+      const btn = document.getElementById('confirmBtn');
+      btn.disabled = false;
+      document.getElementById('btnText').textContent =
+        tenantConfig.buttonText || 'Confirm Selection';
+    }
+
+    // ─── Confirm Selection ───
+    async function confirmSelection() {
+      if (selectedSlotIndex === null || !bookingData) return;
+
+      const btn = document.getElementById('confirmBtn');
+      btn.classList.add('loading');
+
+      const selectedSlot = bookingData.slots[selectedSlotIndex];
+
+      const payload = {
+        orderId:      bookingData.orderId,
+        tenantId:     bookingData.tenantId || 'default',
+        name:         bookingData.name || '',
+        address:      bookingData.address || '',
+        selectedSlot: {
+          label: selectedSlot.label,
+          start: selectedSlot.start,
+          end:   selectedSlot.end
+        },
+        bookedAt:     new Date().toISOString()
+      };
+
+      // Include HMAC signature passthrough if present
+      if (bookingData.sig) {
+        payload.sig = bookingData.sig;
+      }
+
+      try {
+        const callbackUrl = bookingData.callback;
+        if (!callbackUrl) {
+          throw new Error('No callback URL configured');
+        }
+
+        const resp = await fetch(callbackUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          mode: 'cors'
+        });
+
+        if (resp.ok) {
+          showConfirmation(selectedSlot);
+        } else {
+          throw new Error(`Callback returned ${resp.status}`);
+        }
+      } catch (err) {
+        console.error('Confirmation error:', err);
+
+        // For demo/testing: if no callback URL or CORS fails, still show confirmation
+        if (!bookingData.callback || bookingData.callback === 'demo') {
+          showConfirmation(selectedSlot);
+          return;
+        }
+
+        btn.classList.remove('loading');
+        showView('errorView');
+      }
+    }
+
+    // ─── Show Confirmation ───
+    function showConfirmation(slot) {
+      const details = document.getElementById('confirmDetails');
+      const startDate = new Date(slot.start);
+      const endDate = new Date(slot.end);
+
+      let html = '';
+
+      if (bookingData.orderId && tenantConfig.showOrderId) {
+        html += `
+          <div class="detail-row">
+            <span class="detail-label">Order</span>
+            <span class="detail-value">${esc(bookingData.orderId)}</span>
+          </div>`;
+      }
+
+      html += `
+        <div class="detail-row">
+          <span class="detail-label">Window</span>
+          <span class="detail-value">${esc(slot.label)}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Date</span>
+          <span class="detail-value">${formatDate(startDate)}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Time</span>
+          <span class="detail-value">${formatTime(startDate)} — ${formatTime(endDate)}</span>
+        </div>`;
+
+      if (bookingData.address) {
+        html += `
+          <div class="detail-row">
+            <span class="detail-label">Address</span>
+            <span class="detail-value">${esc(bookingData.address)}</span>
+          </div>`;
+      }
+
+      details.innerHTML = html;
+      details.classList.remove('hidden');
+
+      showView('confirmationView');
+    }
+
+    // ─── View Management ───
+    function showView(viewId) {
+      ['bookingView', 'confirmationView', 'errorView', 'expiredView', 'loadingView']
+        .forEach(id => {
+          document.getElementById(id).classList.toggle('hidden', id !== viewId);
+        });
+    }
+
+    // ─── Formatting Helpers ───
+    function formatDate(date) {
+      const format = tenantConfig?.dateFormat || 'MM/DD/YYYY';
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday',
+                    'Thursday', 'Friday', 'Saturday'];
+
+      if (format === 'DD/MM/YYYY') {
+        return `${days[date.getDay()]}, ${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
+      }
+      return `${days[date.getDay()]}, ${months[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+    }
+
+    function formatTime(date) {
+      let hours = date.getHours();
+      const minutes = date.getMinutes().toString().padStart(2, '0');
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+      hours = hours % 12 || 12;
+      return `${hours}:${minutes} ${ampm}`;
+    }
+
+    function setText(id, text) {
+      const el = document.getElementById(id);
+      if (el && text) el.textContent = text;
+    }
+
+    function esc(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+  </script>
+
+</body>
+</html>
